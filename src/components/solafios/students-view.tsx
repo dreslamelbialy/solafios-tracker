@@ -464,10 +464,30 @@ function StudentForm({
     student ? safeJsonParse<number[]>(student.weeklyDays, []) : []
   )
   const [sessionTime, setSessionTime] = useState(student?.sessionTime || '16:00')
+  // perDayTimes: map of dayIndex → time (للأيام اللي ليها معاد مختلف)
+  const [perDayTimes, setPerDayTimes] = useState<Record<number, string>>(() => {
+    if (student) {
+      const schedule = safeJsonParse<{ day: number; time: string }[]>(student.weeklySchedule, [])
+      const map: Record<number, string> = {}
+      for (const s of schedule) {
+        map[s.day] = s.time
+      }
+      return map
+    }
+    return {}
+  })
   const [saving, setSaving] = useState(false)
   
   const toggleDay = (d: number) => {
     setWeeklyDays(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d].sort())
+    // لما يضيف يوم جديد، خلي معاده = sessionTime الافتراضي
+    if (!perDayTimes[d]) {
+      setPerDayTimes(prev => ({ ...prev, [d]: sessionTime }))
+    }
+  }
+  
+  const updateDayTime = (day: number, time: string) => {
+    setPerDayTimes(prev => ({ ...prev, [day]: time }))
   }
   
   const submit = async () => {
@@ -476,7 +496,8 @@ function StudentForm({
       return
     }
     setSaving(true)
-    const weeklySchedule = weeklyDays.map(d => ({ day: d, time: sessionTime }))
+    // weeklySchedule: لكل يوم معاده الخاص (لو محدد)، وإلا sessionTime
+    const weeklySchedule = weeklyDays.map(d => ({ day: d, time: perDayTimes[d] || sessionTime }))
     onSave({
       name, subject, grade, stream,
       pricePerSession, billingType, billingN,
@@ -540,7 +561,7 @@ function StudentForm({
       </div>
       
       <div className="space-y-2">
-        <Label>الجدول الأسبوعي</Label>
+        <Label>الجدول الأسبوعي (لكل يوم معاده الخاص)</Label>
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS_AR_SHORT.map((d, i) => (
             <button
@@ -558,7 +579,7 @@ function StudentForm({
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <Label className="text-xs flex-shrink-0">الوقت:</Label>
+          <Label className="text-xs flex-shrink-0">الموعد الافتراضي:</Label>
           <Input
             type="time"
             value={sessionTime}
@@ -566,6 +587,23 @@ function StudentForm({
             className="flex-1"
           />
         </div>
+        {/* عرض وقت لكل يوم مختار (قابل للتعديل) */}
+        {weeklyDays.length > 0 && (
+          <div className="space-y-1.5 mt-2 p-3 rounded-lg bg-muted/30">
+            <p className="text-[11px] text-muted-foreground mb-1">موعد كل يوم (تقدر تغيره لكل يوم لوحده):</p>
+            {weeklyDays.map(d => (
+              <div key={d} className="flex items-center gap-2">
+                <span className="text-xs font-medium w-12">{WEEKDAYS_AR_SHORT[d]}</span>
+                <Input
+                  type="time"
+                  value={perDayTimes[d] || sessionTime}
+                  onChange={e => updateDayTime(d, e.target.value)}
+                  className="flex-1 h-8 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       
       <div className="grid grid-cols-2 gap-3">

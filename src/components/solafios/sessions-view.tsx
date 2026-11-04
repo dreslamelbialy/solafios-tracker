@@ -21,7 +21,7 @@ import { toast } from 'sonner'
 import {
   SESSION_STATUSES, SESSION_STATUS_AR, SESSION_STATUS_COLORS,
   SUBJECT_AR, STREAM_AR, WEEKDAYS_AR, formatTime12, formatDateAr,
-  formatCurrency, todayStr,
+  formatCurrency, todayStr, safeJsonParse,
 } from '@/lib/solafios'
 
 interface Session {
@@ -67,6 +67,22 @@ export function SessionsView() {
   
   // Generate dialog
   const [genOpen, setGenOpen] = useState(false)
+  
+  // Add single session dialog
+  const [addOpen, setAddOpen] = useState(false)
+  const [addStudentId, setAddStudentId] = useState('')
+  const [addDate, setAddDate] = useState(todayStr())
+  const [addTime, setAddTime] = useState('16:00')
+  const [addSaving, setAddSaving] = useState(false)
+  
+  // Students list for the add dialog
+  const [studentsList, setStudentsList] = useState<{id: string, name: string, subject: string, sessionTime: string, weeklySchedule: string}[]>([])
+  
+  useEffect(() => {
+    fetch('/api/students').then(r => r.json()).then(d => {
+      setStudentsList(d)
+    })
+  }, [])
   
   const loadSessions = () => {
     setLoading(true)
@@ -175,6 +191,10 @@ export function SessionsView() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setAddOpen(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            إضافة جلسة
+          </Button>
           <Button variant="outline" onClick={() => setGenOpen(true)} className="gap-2">
             <Sparkles className="w-4 h-4" />
             توليد الجلسات
@@ -310,6 +330,104 @@ export function SessionsView() {
           onClose={() => setGenOpen(false)}
           onGenerate={handleGenerate}
         />
+      )}
+      
+      {/* Add single session dialog */}
+      {addOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setAddOpen(false)}>
+          <Card className="w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="w-4 h-4 text-primary" />
+                إضافة جلسة جديدة
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>الطالب *</Label>
+                <Select 
+                  value={addStudentId} 
+                  onValueChange={(v) => {
+                    setAddStudentId(v)
+                    // لما تختار طالب، خلي الوقت = معاد اليوم اللي في جدوله
+                    const student = studentsList.find(s => s.id === v)
+                    if (student) {
+                      const today = new Date().getDay()
+                      const schedule = safeJsonParse<{day: number; time: string}[]>(student.weeklySchedule, [])
+                      const todaySched = schedule.find(s => s.day === today)
+                      if (todaySched) {
+                        setAddTime(todaySched.time)
+                      } else {
+                        setAddTime(student.sessionTime || '16:00')
+                      }
+                    }
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="اختر الطالب" /></SelectTrigger>
+                  <SelectContent>
+                    {studentsList.filter(s => !s.archived).map(s => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.name} — {s.subject}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label>التاريخ</Label>
+                  <Input
+                    type="date"
+                    value={addDate}
+                    onChange={e => setAddDate(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>الوقت</Label>
+                  <Input
+                    type="time"
+                    value={addTime}
+                    onChange={e => setAddTime(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={async () => {
+                    if (!addStudentId) { toast.error('اختر الطالب'); return }
+                    setAddSaving(true)
+                    try {
+                      const res = await fetch('/api/sessions', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          studentId: addStudentId,
+                          date: addDate,
+                          time: addTime,
+                          status: 'scheduled',
+                        }),
+                      })
+                      if (!res.ok) throw new Error('فشل')
+                      toast.success('تم إضافة الجلسة')
+                      setAddOpen(false)
+                      setAddStudentId('')
+                      loadSessions()
+                    } catch {
+                      toast.error('فشل الإضافة')
+                    }
+                    setAddSaving(false)
+                  }}
+                  disabled={addSaving}
+                  className="flex-1 gap-1"
+                >
+                  <Plus className="w-4 h-4" />
+                  {addSaving ? 'جاري الإضافة…' : 'إضافة الجلسة'}
+                </Button>
+                <Button variant="outline" onClick={() => setAddOpen(false)}>إلغاء</Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   )
