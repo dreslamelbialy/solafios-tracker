@@ -38,8 +38,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   /* Aref Ruqaa لكل النصوص العربية (عناوين + فقرات + أزرار + labels) */
-  --font-sans: 'Aref Ruqaa', var(--font-cairo), serif;
-  --font-heading: 'Aref Ruqaa', var(--font-cairo), serif;
+  --font-sans: var(--font-plex), var(--font-cairo), sans-serif;
+  --font-heading: var(--font-plex), var(--font-cairo), sans-serif;
   --font-display: 'Comico', var(--font-inter), sans-serif;
   --font-mono: var(--font-geist-mono), monospace;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -81,55 +81,41 @@
 /* ============================================================
    Solafios Tracker — Light Theme (Dribbble-inspired Peach/Lavender)
    ============================================================ */
+/* Redesign preview v1: light gray, white cards, one indigo accent */
 :root {
-  --radius: 1rem;
-
-  /* Background — peach → lavender gradient (Dribbble design) */
-  --background: oklch(0.97 0.015 50);
-  --foreground: oklch(0.15 0.005 50);
-
-  /* Cards — frosted glass over the gradient */
-  --card: oklch(1 0 0 / 0.78);
-  --card-foreground: oklch(0.15 0.005 50);
-
-  --popover: oklch(1 0 0 / 0.92);
-  --popover-foreground: oklch(0.15 0.005 50);
-
-  /* Primary — coral/peach #F67B56 */
-  --primary: oklch(0.68 0.16 40);
-  --primary-foreground: oklch(0.99 0.005 50);
-
-  /* Secondary — lavender #C19BE9 */
-  --secondary: oklch(0.80 0.08 300);
-  --secondary-foreground: oklch(0.30 0.08 300);
-
-  --muted: oklch(0.96 0.008 50);
-  --muted-foreground: oklch(0.55 0.008 50);
-
-  --accent: oklch(0.94 0.02 300);
-  --accent-foreground: oklch(0.30 0.08 300);
-
-  --destructive: oklch(0.62 0.24 25);
-  --border: oklch(0.90 0.008 50 / 0.5);
-  --input: oklch(0.95 0.005 50 / 0.6);
-  --ring: oklch(0.68 0.16 40 / 0.4);
-
-  /* Chart colors — coral, lavender, mint, amber, sky */
-  --chart-1: oklch(0.68 0.16 40);    /* coral #F67B56 */
-  --chart-2: oklch(0.80 0.08 300);   /* lavender #C19BE9 */
-  --chart-3: oklch(0.75 0.13 165);   /* mint */
-  --chart-4: oklch(0.78 0.15 90);    /* amber */
-  --chart-5: oklch(0.75 0.13 220);   /* sky */
-
-  /* Sidebar — soft peach */
-  --sidebar: oklch(0.97 0.025 40 / 0.88);
-  --sidebar-foreground: oklch(0.15 0.005 50);
-  --sidebar-primary: oklch(0.68 0.16 40);
-  --sidebar-primary-foreground: oklch(0.99 0.005 50);
-  --sidebar-accent: oklch(0.94 0.02 40);
-  --sidebar-accent-foreground: oklch(0.30 0.05 40);
-  --sidebar-border: oklch(0.90 0.008 40 / 0.3);
-  --sidebar-ring: oklch(0.68 0.16 40 / 0.4);
+  --radius: 1.25rem;
+  --background: #F4F5F9;
+  --foreground: #14151F;
+  --card: #FFFFFF;
+  --card-foreground: #14151F;
+  --popover: #FFFFFF;
+  --popover-foreground: #14151F;
+  --primary: #5B5BF0;
+  --primary-foreground: #FFFFFF;
+  --secondary: #ECECFE;
+  --secondary-foreground: #3B3BB8;
+  --muted: #F0F1F6;
+  --muted-foreground: #6B6E80;
+  --accent: #ECECFE;
+  --accent-foreground: #3B3BB8;
+  --destructive: #E5484D;
+  --border: #E6E7EE;
+  --input: #E6E7EE;
+  --ring: rgba(91, 91, 240, 0.4);
+  --chart-1: #5B5BF0;
+  --chart-2: #A78BFA;
+  --chart-3: #34C98B;
+  --chart-4: #F5A524;
+  --chart-5: #5AB2F7;
+  --sidebar: rgba(255, 255, 255, 0.78);
+  --sidebar-foreground: #14151F;
+  --sidebar-primary: #5B5BF0;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #ECECFE;
+  --sidebar-accent-foreground: #3B3BB8;
+  --sidebar-border: #E6E7EE;
+  --sidebar-ring: rgba(91, 91, 240, 0.4);
+  --shadow-card: 0 1px 2px rgba(20, 21, 31, 0.04), 0 8px 24px -8px rgba(20, 21, 31, 0.08);
 }
 
 /* ============================================================
@@ -194,13 +180,11 @@
   /* كل العناصر العربية تستخدم Aref Ruqaa (توحيد الخطوط) */
   html, body, div, span, p, a, button, input, select, textarea, label,
   h1, h2, h3, h4, h5, h6, li, td, th, caption, blockquote {
-    font-family: 'Aref Ruqaa', var(--font-cairo), serif;
+    font-family: var(--font-plex), var(--font-cairo), sans-serif;
   }
 
   body {
-    /* Dribbble gradient: peach → lavender (135deg diagonal) */
-    background: linear-gradient(135deg, #FFE4D6 0%, #FFDFC4 30%, #E5DEFF 100%);
-    background-attachment: fixed;
+    background: var(--background);
     min-height: 100vh;
   }
 
@@ -215,9 +199,9 @@
 
   /* Use Aref Ruqaa for all Arabic headings (h1, h2, h3, etc.) */
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Aref Ruqaa', var(--font-cairo), serif;
+    font-family: var(--font-plex), var(--font-cairo), sans-serif;
     font-weight: 700;
-    color: oklch(0.10 0.005 50);
+    color: var(--foreground);
   }
 
   /* Use Comico for English text and numbers (tabular) */
@@ -237,14 +221,11 @@
    ============================================================ */
 
 .glass {
-  background: var(--card);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.7) inset,
-    0 4px 24px -4px rgba(0, 0, 0, 0.06),
-    0 1px 3px 0 rgba(0, 0, 0, 0.03);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, var(--shadow-card);
 }
 
 .dark .glass {
@@ -268,14 +249,9 @@
 
 [data-slot="card"] {
   background: var(--card);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 1.25rem;
-  box-shadow:
-    0 1px 0 0 rgba(255, 255, 255, 0.7) inset,
-    0 4px 24px -4px rgba(0, 0, 0, 0.06),
-    0 1px 3px 0 rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
 }
 
 .dark [data-slot="card"] {
@@ -327,3 +303,44 @@ button, a, input, select, textarea {
 }
 
 
+
+
+/* Pink-violet hero card (today's lessons) */
+.hero-card {
+  background: linear-gradient(135deg, #8B5CF6 0%, #C06CF0 55%, #F472B6 100%);
+  color: #fff;
+  border-radius: 1.75rem;
+  box-shadow: 0 16px 40px -16px rgba(139, 92, 246, 0.55);
+  position: relative;
+  overflow: hidden;
+}
+.hero-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 15% 0%, rgba(255, 255, 255, 0.28), transparent 60%);
+  pointer-events: none;
+}
+
+/* Glossy pill button */
+.btn-gloss {
+  background: linear-gradient(180deg, #7676F5 0%, #5B5BF0 100%);
+  color: #fff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 18px -8px rgba(91, 91, 240, 0.7);
+}
+
+/* Pill chips */
+.chip {
+  border-radius: 9999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+.chip[data-active="true"] {
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: #fff;
+}
