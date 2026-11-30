@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -887,6 +888,72 @@ function ReportDialog({
       .catch(() => setLoading(false))
   }, [studentId])
   
+  const [sharing, setSharing] = useState(false)
+
+  // Build a PDF from the styled report (client-side only, nothing is uploaded) and open the share sheet.
+  const handleSharePdf = async () => {
+    const el = document.getElementById('printable-report')
+    if (!el || sharing) return
+    setSharing(true)
+    try {
+      if (document.fonts?.ready) await document.fonts.ready
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas-pro'),
+        import('jspdf'),
+      ])
+      const canvas = await html2canvas(el as HTMLElement, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        windowWidth: (el as HTMLElement).scrollWidth,
+      })
+      const pageW = 595 // A4 width in pt
+      const imgH = (canvas.height * pageW) / canvas.width
+      const MAX_H = 14000 // jsPDF page height limit is 14400
+      const img = canvas.toDataURL('image/jpeg', 0.92)
+      let pdf: InstanceType<typeof jsPDF>
+      if (imgH <= MAX_H) {
+        // one tall page: keeps tables unbroken, easy to read in WhatsApp
+        pdf = new jsPDF({ unit: 'pt', format: [pageW, Math.max(imgH, 200)], orientation: 'p' })
+        pdf.addImage(img, 'JPEG', 0, 0, pageW, imgH)
+      } else {
+        const pageH = 842
+        pdf = new jsPDF({ unit: 'pt', format: 'a4' })
+        for (let y = 0, i = 0; y < imgH; y += pageH, i++) {
+          if (i > 0) pdf.addPage()
+          pdf.addImage(img, 'JPEG', 0, -y, pageW, imgH)
+        }
+      }
+      const blob = pdf.output('blob')
+      const fileName = `${studentName} - تقرير الدفع.pdf`.replace(/[\\/:*?"<>|]/g, '-')
+      const file = new File([blob], fileName, { type: 'application/pdf' })
+      const nav = navigator as Navigator & { canShare?: (d: any) => boolean }
+      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
+        try {
+          await nav.share({ files: [file], title: fileName })
+          return
+        } catch (e: any) {
+          if (e?.name === 'AbortError') return // user closed the share sheet
+        }
+      }
+      // Fallback: download
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      toast.success('تم حفظ ملف PDF')
+    } catch (e) {
+      console.error(e)
+      toast.error('تعذر إنشاء ملف PDF')
+    } finally {
+      setSharing(false)
+    }
+  }
+
   const handlePrint = () => {
     const printContents = document.getElementById('printable-report')?.innerHTML
     if (!printContents) return
@@ -932,20 +999,21 @@ function ReportDialog({
   }
   
   if (loading) {
-    return (
-      <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+    return createPortal(
+      <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" onClick={onClose}>
         <div className="text-center text-white" onClick={e => e.stopPropagation()}>
           <div className="w-12 h-12 rounded-2xl bg-white/20 mx-auto mb-3 animate-pulse" />
           <p className="text-sm">جاري إنشاء التقرير…</p>
         </div>
-      </div>
+      </div>,
+      document.body
     )
   }
   
   if (!report) return null
   
-  return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4" onClick={onClose}>
       <div
         className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}
@@ -954,9 +1022,9 @@ function ReportDialog({
         <div className="sticky top-0 bg-white border-b p-3 flex items-center justify-between z-10">
           <h3 className="font-bold">تقرير الطالب</h3>
           <div className="flex gap-2">
-            <Button size="sm" onClick={handlePrint} className="gap-1">
+            <Button size="sm" onClick={handleSharePdf} disabled={sharing} className="gap-1">
               <Printer className="w-4 h-4" />
-              طباعة / حفظ PDF
+              {sharing ? 'جاري التجهيز…' : 'مشاركة PDF'}
             </Button>
             <Button size="sm" variant="outline" onClick={onClose}>إغلاق</Button>
           </div>
@@ -1164,6 +1232,7 @@ function ReportDialog({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
