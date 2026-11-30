@@ -1,11 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Inter, Geist_Mono } from "next/font/google";
+import { Cairo, Inter, Geist_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 
-// Cairo — for Arabic (primary)
+// IBM Plex Sans Arabic — main UI font (redesign preview)
+const plex = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex",
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+});
+
+// Cairo — for Arabic (fallback)
 const cairo = Cairo({
   variable: "--font-cairo",
   subsets: ["arabic", "latin"],
@@ -69,7 +77,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#F67B56",
+  themeColor: "#5B5BF0",
 };
 
 export default function RootLayout({
@@ -80,7 +88,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body
-        className={`${cairo.variable} ${inter.variable} ${geistMono.variable} antialiased`}
+        className={`${plex.variable} ${cairo.variable} ${inter.variable} ${geistMono.variable} antialiased`}
       >
         <ThemeProvider
           attribute="class"

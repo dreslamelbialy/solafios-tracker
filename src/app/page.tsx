@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { LayoutDashboard, CalendarDays, Users, Wallet, Menu } from 'lucide-react'
 import { Sidebar, MobileHeader } from '@/components/solafios/sidebar'
 import { DashboardView } from '@/components/solafios/dashboard-view'
 import { ScheduleView } from '@/components/solafios/schedule-view'
@@ -42,7 +43,7 @@ export default function Home() {
       {/* Main content */}
       <main className="flex-1 min-w-0 flex flex-col">
         <MobileHeader view={view} onMenu={() => setMobileNavOpen(true)} />
-        <div className="flex-1 p-4 md:p-6 max-w-6xl mx-auto w-full">
+        <div key={view} className="view-enter flex-1 p-4 pb-28 md:pb-6 md:p-6 max-w-6xl mx-auto w-full">
           {view === 'dashboard' && <DashboardView setView={setView} />}
           {view === 'schedule' && <ScheduleView setView={setView} setStudentId={setStudentId} />}
           {view === 'calendar' && <CalendarView setView={setView} setStudentId={setStudentId} />}
@@ -57,6 +58,23 @@ export default function Home() {
           {view === 'settings' && <SettingsView />}
         </div>
       </main>
+      {/* Mobile bottom nav (light glass) */}
+      <nav className="md:hidden fixed bottom-3 inset-x-3 z-40 glass rounded-full px-2 py-1.5 flex items-center justify-around">
+        {([
+          ['dashboard', 'الرئيسية', LayoutDashboard],
+          ['schedule', 'الجدول', CalendarDays],
+          ['students', 'الطلاب', Users],
+          ['payments', 'المدفوعات', Wallet],
+        ] as const).map(([k, label, Icon]) => (
+          <button key={k} onClick={() => setView(k)}
+            className={`nav-tab flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-full text-[10px] ${view === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>
+            <Icon className="w-5 h-5" />{label}
+          </button>
+        ))}
+        <button onClick={() => setMobileNavOpen(true)} className="nav-tab flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-full text-[10px] text-muted-foreground">
+          <Menu className="w-5 h-5" />المزيد
+        </button>
+      </nav>
     </div>
   )
 }
