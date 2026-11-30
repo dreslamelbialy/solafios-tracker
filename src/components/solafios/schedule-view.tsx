@@ -22,10 +22,6 @@ import { freeSlotsForDay, formatSlotTime, LESSON_MINUTES, WORKING_HOURS } from '
 // Local calendar date as YYYY-MM-DD (toISOString shifts the day back in UTC+3)
 const localDateStr = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-// "١ ديسمبر ٢٠٢٦" (no weekday)
-const dateNoWeekday = (s: string) =>
-  new Date(s + 'T00:00:00').toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' })
-
 // Saudi week order: Saturday → Friday (JS getDay: 6, 0, 1, 2, 3, 4, 5)
 const SAUDI_WEEKDAYS_AR = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
 const SAUDI_WEEKDAYS_AR_SHORT = ['سبت', 'أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع']
@@ -130,22 +126,30 @@ export function ScheduleView({
   
   const todayStr2 = localDateStr(new Date())
 
-  // Free slots per day (uses the same weekly pattern as the grid above)
+  // Free slots for a normal week: built only from the recurring weeklySchedule
+  // of ALL active students (ignores the stream filter, dates and which week is shown).
   const slotsByDay = useMemo(() => {
-    return grid.map(g => ({
-      day: g.day,
-      date: g.date,
-      slots: g.date < todayStr2 ? [] : freeSlotsForDay(g.jsDay, g.items.map(i => i.time)),
-    }))
-  }, [grid, todayStr2])
+    const everyone = students.filter(s => !s.archived && !s.blocked && s.status === 'active')
+    return SAUDI_WEEKDAYS_AR.map((name, day) => {
+      const jsDay = SAUDI_TO_JS_DAY[day]
+      const busy: string[] = []
+      for (const st of everyone) {
+        const sched = safeJsonParse<{ day: number; time: string }[]>(st.weeklySchedule, [])
+        for (const x of sched) if (x.day === jsDay) busy.push(x.time)
+      }
+      return { day, name, off: !WORKING_HOURS[jsDay], slots: freeSlotsForDay(jsDay, busy) }
+    })
+  }, [students])
 
-  const slotsText = useMemo(() => {
-    const lines = slotsByDay
-      .filter(d => d.slots.length > 0)
-      .map(d => `${SAUDI_WEEKDAYS_AR[d.day]} ${dateNoWeekday(d.date)}: ` +
-        d.slots.map(sl => `${formatSlotTime(sl.start)} - ${formatSlotTime(sl.end)}`).join(' ، '))
-    return lines.length ? 'المواعيد المتاحة:\n' + lines.join('\n') : 'لا توجد مواعيد متاحة هذا الأسبوع'
-  }, [slotsByDay])
+  const slotText = (d: { off: boolean; slots: { start: string; end: string }[] }) =>
+    d.off ? 'إجازة'
+      : d.slots.length === 0 ? 'ممتلئ'
+      : d.slots.map(sl => `${formatSlotTime(sl.start)} - ${formatSlotTime(sl.end)}`).join(' ، ')
+
+  const slotsText = useMemo(
+    () => slotsByDay.map(d => `${d.name}: ${slotText(d)}`).join('\n'),
+    [slotsByDay]
+  )
 
   const copySlots = async () => {
     try {
@@ -285,16 +289,14 @@ export function ScheduleView({
         </CardHeader>
         <CardContent className="space-y-2">
           <p className="text-[11px] text-muted-foreground">
-            حصة {LESSON_MINUTES} دقيقة داخل ساعات العمل المحددة (قيم تجريبية قابلة للتعديل في ملف slots.ts).
+            حصة {LESSON_MINUTES} دقيقة داخل ساعات العمل المحددة على أساس الأسبوع المعتاد (قيم تجريبية قابلة للتعديل في ملف slots.ts).
           </p>
           {slotsByDay.map(d => (
             <div key={d.day} className="flex items-start gap-3 text-sm">
-              <span className="w-16 shrink-0 font-bold">{SAUDI_WEEKDAYS_AR[d.day]}</span>
+              <span className="w-16 shrink-0 font-bold">{d.name}</span>
               <div className="flex flex-wrap gap-1.5">
-                {d.slots.length === 0 ? (
-                  <span className="text-xs text-muted-foreground/60">
-                    {d.date < todayStr2 ? 'مضى' : WORKING_HOURS[SAUDI_TO_JS_DAY[d.day]] ? 'ممتلئ' : 'إجازة'}
-                  </span>
+                {d.off || d.slots.length === 0 ? (
+                  <span className="text-xs text-muted-foreground/60">{slotText(d)}</span>
                 ) : d.slots.map((sl, i) => (
                   <span key={i} className="px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground text-xs font-medium">
                     {formatSlotTime(sl.start)} - {formatSlotTime(sl.end)}
