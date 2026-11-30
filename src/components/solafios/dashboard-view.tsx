@@ -74,7 +74,7 @@ export function DashboardView({ setView }: { setView: (v: ViewKey) => void }) {
       {/* Greeting + date */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold">أهلاً بك في سولافيوس 👋</h2>
+          <h2 className="text-2xl font-bold">أهلاً بك في سولافيوس</h2>
           <p className="text-muted-foreground text-sm mt-1">{todayLabel}</p>
         </div>
         <Button
@@ -88,6 +88,56 @@ export function DashboardView({ setView }: { setView: (v: ViewKey) => void }) {
         </Button>
       </div>
       
+      {/* Hero: today's lessons */}
+      {(() => {
+        const todays = stats.upcoming.filter((x: any) => x.date === stats.today)
+        const unbilledTotal = (stats.unbilled || []).reduce((a: number, u: any) => a + (u.amount || 0), 0)
+        const paid = stats.revenue.thisMonth
+        const pct = paid + unbilledTotal > 0 ? Math.round((paid / (paid + unbilledTotal)) * 100) : 0
+        return (
+          <div className="hero-card p-5 space-y-4">
+            <div className="relative z-10 flex items-start justify-between">
+              <div>
+                <p className="text-xs opacity-80">حصص اليوم</p>
+                <p className="text-4xl font-bold tabular leading-tight">{formatNumber(stats.counts.sessionsToday)}</p>
+                <p className="text-xs opacity-80 mt-1">{formatNumber(stats.counts.sessionsThisWeek)} هذا الأسبوع</p>
+              </div>
+              <Button size="sm" className="btn-gloss" onClick={() => setView('sessions')}>جدول اليوم</Button>
+            </div>
+            <div className="relative z-10 space-y-1.5">
+              <div className="flex justify-between text-[11px] opacity-90">
+                <span>المدفوع {formatCurrency(paid)}</span>
+                <span>المتبقي {formatCurrency(unbilledTotal)}</span>
+              </div>
+              <div className="h-2 rounded-full bg-white/25 overflow-hidden">
+                <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+            {todays.length > 0 && (
+              <div className="relative z-10 flex gap-2 overflow-x-auto">
+                {todays.slice(0, 6).map((x: any) => (
+                  <span key={x.id} className="px-3 py-1 rounded-full bg-white/20 text-xs whitespace-nowrap">
+                    {x.time || ''} {x.student?.name?.split(' ')[0]}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })()}
+
+      {/* Student avatars */}
+      <div className="flex gap-3 overflow-x-auto pb-1">
+        {stats.topStudents.map((st, i) => (
+          <button key={i} onClick={() => setView('students')} className="flex flex-col items-center gap-1 shrink-0">
+            <span className="w-12 h-12 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center font-bold">
+              {st.name.trim().charAt(0)}
+            </span>
+            <span className="text-[11px] text-muted-foreground max-w-[56px] truncate">{st.name.split(' ')[0]}</span>
+          </button>
+        ))}
+      </div>
+
       {/* KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard
@@ -401,7 +451,7 @@ function KpiCard({
 }) {
   return (
     <Card
-      className="cursor-pointer hover:shadow-md transition-shadow"
+      className="cursor-pointer py-3 gap-0 rounded-2xl"
       onClick={onClick}
     >
       <CardContent className="p-4">
