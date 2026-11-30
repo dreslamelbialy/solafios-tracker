@@ -19,6 +19,13 @@ import {
 import { ViewKey } from '@/lib/use-view'
 import { freeSlotsForDay, formatSlotTime, LESSON_MINUTES, WORKING_HOURS } from '@/lib/slots'
 
+// Local calendar date as YYYY-MM-DD (toISOString shifts the day back in UTC+3)
+const localDateStr = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// "١ ديسمبر ٢٠٢٦" (no weekday)
+const dateNoWeekday = (s: string) =>
+  new Date(s + 'T00:00:00').toLocaleDateString('ar-SA-u-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric' })
+
 // Saudi week order: Saturday → Friday (JS getDay: 6, 0, 1, 2, 3, 4, 5)
 const SAUDI_WEEKDAYS_AR = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
 const SAUDI_WEEKDAYS_AR_SHORT = ['سبت', 'أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع']
@@ -81,7 +88,7 @@ export function ScheduleView({
     return Array.from({ length: 7 }, (_, i) => {
       const d = new Date(start)
       d.setDate(start.getDate() + i)
-      return d.toISOString().slice(0, 10)
+      return localDateStr(d)
     })
   }, [weekOffset])
   
@@ -121,7 +128,7 @@ export function ScheduleView({
     return result
   }, [activeStudents, weekDates])
   
-  const todayStr2 = todayStr()
+  const todayStr2 = localDateStr(new Date())
 
   // Free slots per day (uses the same weekly pattern as the grid above)
   const slotsByDay = useMemo(() => {
@@ -135,7 +142,7 @@ export function ScheduleView({
   const slotsText = useMemo(() => {
     const lines = slotsByDay
       .filter(d => d.slots.length > 0)
-      .map(d => `${SAUDI_WEEKDAYS_AR[d.day]} ${formatDateAr(d.date)}: ` +
+      .map(d => `${SAUDI_WEEKDAYS_AR[d.day]} ${dateNoWeekday(d.date)}: ` +
         d.slots.map(sl => `${formatSlotTime(sl.start)} - ${formatSlotTime(sl.end)}`).join(' ، '))
     return lines.length ? 'المواعيد المتاحة:\n' + lines.join('\n') : 'لا توجد مواعيد متاحة هذا الأسبوع'
   }, [slotsByDay])
