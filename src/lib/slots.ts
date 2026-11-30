@@ -12,7 +12,7 @@ export const WORKING_HOURS: Record<number, { from: string; to: string }> = {
   // 5 (Fri) is off
 }
 export const LESSON_MINUTES = 60
-export const BUFFER_MINUTES = 15 // travel / rest time around each existing lesson
+export const BUFFER_MINUTES = 30 // minimum gap before and after each existing lesson (online lessons, travel or rest)
 
 export interface FreeSlot { start: string; end: string }
 
