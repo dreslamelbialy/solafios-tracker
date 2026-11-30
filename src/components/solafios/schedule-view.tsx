@@ -17,6 +17,7 @@ import {
   SUBJECT_AR, STREAM_AR, todayStr, safeJsonParse,
 } from '@/lib/solafios'
 import { ViewKey } from '@/lib/use-view'
+import { freeSlotsForDay, formatSlotTime, LESSON_MINUTES, WORKING_HOURS } from '@/lib/slots'
 
 // Saudi week order: Saturday → Friday (JS getDay: 6, 0, 1, 2, 3, 4, 5)
 const SAUDI_WEEKDAYS_AR = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
@@ -51,6 +52,7 @@ export function ScheduleView({
   const [loading, setLoading] = useState(true)
   const [weekOffset, setWeekOffset] = useState(0)
   const [filterStream, setFilterStream] = useState('all')
+  const [rangeTab, setRangeTab] = useState<'day' | 'week'>('week')
   
   useEffect(() => {
     fetch('/api/students')
@@ -120,6 +122,32 @@ export function ScheduleView({
   }, [activeStudents, weekDates])
   
   const todayStr2 = todayStr()
+
+  // Free slots per day (uses the same weekly pattern as the grid above)
+  const slotsByDay = useMemo(() => {
+    return grid.map(g => ({
+      day: g.day,
+      date: g.date,
+      slots: g.date < todayStr2 ? [] : freeSlotsForDay(g.jsDay, g.items.map(i => i.time)),
+    }))
+  }, [grid, todayStr2])
+
+  const slotsText = useMemo(() => {
+    const lines = slotsByDay
+      .filter(d => d.slots.length > 0)
+      .map(d => `${SAUDI_WEEKDAYS_AR[d.day]} ${formatDateAr(d.date)}: ` +
+        d.slots.map(sl => `${formatSlotTime(sl.start)} - ${formatSlotTime(sl.end)}`).join(' ، '))
+    return lines.length ? 'المواعيد المتاحة:\n' + lines.join('\n') : 'لا توجد مواعيد متاحة هذا الأسبوع'
+  }, [slotsByDay])
+
+  const copySlots = async () => {
+    try {
+      await navigator.clipboard.writeText(slotsText)
+      toast.success('تم نسخ المواعيد المتاحة')
+    } catch {
+      toast.error('تعذر النسخ، انسخ النص يدوياً')
+    }
+  }
   
   return (
     <div className="space-y-4">
@@ -144,6 +172,12 @@ export function ScheduleView({
         </div>
       </div>
       
+      {/* Day / Week pill tabs */}
+      <div className="flex gap-2">
+        <button className="chip" data-active={rangeTab === 'day'} onClick={() => { setRangeTab('day'); setWeekOffset(0) }}>اليوم</button>
+        <button className="chip" data-active={rangeTab === 'week'} onClick={() => setRangeTab('week')}>الأسبوع</button>
+      </div>
+
       {/* Filters */}
       <Card>
         <CardContent className="p-3 flex flex-wrap gap-2 items-center">
@@ -168,7 +202,7 @@ export function ScheduleView({
         <div className="text-center py-8 text-muted-foreground text-sm">جاري التحميل…</div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-          {grid.map(({ day, date, items }) => {
+          {grid.filter(g => rangeTab === 'week' || g.date === todayStr2).map(({ day, date, items }) => {
             const isToday = date === todayStr2
             const isPast = date < todayStr2
             return (
@@ -231,6 +265,40 @@ export function ScheduleView({
         </div>
       )}
       
+      {/* Available slots */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Clock className="w-4 h-4 text-primary" />
+            المواعيد المتاحة لطالب جديد
+          </CardTitle>
+          <Button size="sm" className="btn-gloss gap-1" onClick={copySlots}>
+            نسخ كنص
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-[11px] text-muted-foreground">
+            حصة {LESSON_MINUTES} دقيقة داخل ساعات العمل المحددة (قيم تجريبية قابلة للتعديل في ملف slots.ts).
+          </p>
+          {slotsByDay.map(d => (
+            <div key={d.day} className="flex items-start gap-3 text-sm">
+              <span className="w-16 shrink-0 font-bold">{SAUDI_WEEKDAYS_AR[d.day]}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {d.slots.length === 0 ? (
+                  <span className="text-xs text-muted-foreground/60">
+                    {d.date < todayStr2 ? 'مضى' : WORKING_HOURS[SAUDI_TO_JS_DAY[d.day]] ? 'ممتلئ' : 'إجازة'}
+                  </span>
+                ) : d.slots.map((sl, i) => (
+                  <span key={i} className="px-2.5 py-1 rounded-full bg-secondary text-secondary-foreground text-xs font-medium">
+                    {formatSlotTime(sl.start)} - {formatSlotTime(sl.end)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       {/* Quick stats */}
       <Card>
         <CardHeader>
