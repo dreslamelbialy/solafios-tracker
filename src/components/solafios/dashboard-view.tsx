@@ -131,7 +131,7 @@ export function DashboardView({ setView }: { setView: (v: ViewKey) => void }) {
         {stats.topStudents.map((st, i) => (
           <button key={i} onClick={() => setView('students')} className="flex flex-col items-center gap-1 shrink-0">
             <span className="w-12 h-12 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center font-bold">
-              {st.name.trim().charAt(0)}
+              {(st.name.match(/[\p{L}\p{N}]/u)?.[0] || '•').toUpperCase()}
             </span>
             <span className="text-[11px] text-muted-foreground max-w-[56px] truncate">{st.name.split(' ')[0]}</span>
           </button>
